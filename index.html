@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Captcha Verification</title>
+
+  <script src="https://www.google.com/recaptcha/api.js?render=6LeUVzsuAAAAAPMgtJqAJW3FhhyOVIBjX2gxsy3o"></script>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #10121a;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      width: min(360px, 85%);
+      padding: 30px;
+      background: #1c2030;
+      border-radius: 16px;
+      text-align: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      background: #6575ff;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #status {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h2>Captcha Verification</h2>
+    <p>認証ボタンを押して本人確認を行ってください。</p>
+
+    <button id="verify">認証する</button>
+    <div id="status">認証待機中</div>
+  </main>
+
+  <script>
+    const SITE_KEY = "6LeUVzsuAAAAAPMgtJqAJW3FhhyOVIBjX2gxsy3o";
+    const API_URL =
+      "https://captcha-api.reimu-remiria-huran.workers.dev";
+
+    const button = document.getElementById("verify");
+    const status = document.getElementById("status");
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "認証中...";
+
+      try {
+        await new Promise((resolve, reject) => {
+          grecaptcha.ready(resolve);
+          setTimeout(() => reject(new Error("Timeout")), 15000);
+        });
+
+        const token = await grecaptcha.execute(SITE_KEY, {
+          action: "captcha_verify"
+        });
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ token })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error("API error");
+        }
+
+        if (result.success) {
+          status.textContent = "認証成功！";
+        } else {
+          status.textContent = "認証失敗。もう一度お試しください。";
+        }
+      } catch (error) {
+        status.textContent = "エラーが発生しました。";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
